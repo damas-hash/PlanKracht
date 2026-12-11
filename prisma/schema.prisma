@@ -1,0 +1,110 @@
+// PlanKracht gebruikt standaard SQLite zodat `npm run dev` meteen werkt.
+// Voor PostgreSQL of Supabase: zet provider op "postgresql" en vul DATABASE_URL.
+// Datumtijden van agenda's staan als tijdstippen. Er is bewust geen kolom
+// voor titel, onderwerp of omschrijving van een agenda-afspraak.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Planner {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Trainer {
+  id               String      @id @default(cuid())
+  name             String
+  email            String
+  phone            String
+  city             String
+  maxTravelMinutes Int
+  specialties      String      @default("[]")
+  icsUrl           String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  busyBlocks       BusyBlock[]
+  outreaches       Outreach[]
+}
+
+// Alleen begin en einde. Geen titel, onderwerp of omschrijving.
+model BusyBlock {
+  id        String   @id @default(cuid())
+  trainerId String
+  trainer   Trainer  @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  start     DateTime
+  end       DateTime
+  source    String   @default("local")
+
+  @@index([trainerId])
+}
+
+model TrainingRequest {
+  id                   String        @id @default(cuid())
+  clientName           String
+  title                String
+  defaultCity          String
+  defaultVenue         String        @default("")
+  travelMode           String        @default("automatic")
+  fixedBufferMin       Int           @default(45)
+  overlapThreshold     String        @default("60")
+  status               String        @default("open")
+  confirmedTrainerId   String?
+  confirmedTrainerName String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  dates                RequestDate[]
+  outreaches           Outreach[]
+}
+
+model RequestDate {
+  id        String          @id @default(cuid())
+  requestId String
+  request   TrainingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  date      String
+  startTime String
+  endTime   String
+  city      String          @default("")
+  venue     String          @default("")
+  sortOrder Int             @default(0)
+
+  @@index([requestId])
+}
+
+model Outreach {
+  id          String          @id @default(cuid())
+  requestId   String
+  request     TrainingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  trainerId   String
+  trainer     Trainer         @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  token       String          @unique
+  status      String          @default("pending")
+  note        String          @default("")
+  snapshot    String          @default("{}")
+  createdAt   DateTime        @default(now())
+  respondedAt DateTime?
+
+  @@unique([requestId, trainerId])
+}
+
+model TravelCache {
+  id          String   @id @default(cuid())
+  origin      String
+  destination String
+  dayType     String
+  timeSlot    String
+  minutes     Int
+  source      String
+  recognized  Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([origin, destination, dayType, timeSlot])
+}
