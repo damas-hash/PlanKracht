@@ -1,0 +1,42 @@
+{
+  "name": "plankracht",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "predev": "node scripts/ensure-env.mjs && prisma generate && prisma db push --accept-data-loss && tsx prisma/seed.ts",
+    "build": "node scripts/ensure-env.mjs && prisma generate && prisma db push --accept-data-loss && tsx prisma/seed.ts && next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "db:seed": "node scripts/ensure-env.mjs && tsx prisma/seed.ts",
+    "db:reset": "node scripts/ensure-env.mjs && rm -f prisma/dev.db prisma/dev.db-journal && prisma db push --accept-data-loss && tsx prisma/seed.ts",
+    "postinstall": "node scripts/ensure-env.mjs && prisma generate"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "lucide-react": "^0.511.0",
+    "next": "^15.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@types/node": "^22.15.21",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.27.0",
+    "eslint-config-next": "^15.5.4",
+    "postcss": "^8.5.3",
+    "prisma": "^6.19.0",
+    "tailwindcss": "^3.4.17",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}
