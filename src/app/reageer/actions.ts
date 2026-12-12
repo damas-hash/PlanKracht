@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { ensureSeeded } from "@/lib/seed";
 
 export async function respondAction(
   _prev: { error: string },
   formData: FormData,
 ): Promise<{ error: string }> {
+  await ensureSeeded();
   const token = String(formData.get("token") || "");
   const status = String(formData.get("status") || "");
   const note = String(formData.get("note") || "").trim().slice(0, 1000);

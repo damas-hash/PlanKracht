@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { verifyPassword } from "@/lib/password";
+import { ensureSeeded } from "@/lib/seed";
 
 const COOKIE = "plankracht_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
@@ -59,6 +60,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function currentPlanner() {
+  await ensureSeeded();
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;

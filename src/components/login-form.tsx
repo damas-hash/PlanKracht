@@ -2,7 +2,6 @@
 
 import { useActionState } from "react";
 import { loginAction } from "@/app/login/actions";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/constants";
 import { Button, Field, controlClass } from "@/components/ui";
 
 export function LoginForm() {
@@ -20,9 +19,6 @@ export function LoginForm() {
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Bezig met inloggen" : "Inloggen"}
       </Button>
-      <p className="text-center text-xs text-faint">
-        Pilot {DEMO_EMAIL} · {DEMO_PASSWORD}
-      </p>
     </form>
   );
 }

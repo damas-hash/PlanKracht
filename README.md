@@ -68,13 +68,28 @@ Een koppeling met Google Agenda via OAuth is nog niet gebouwd. Het veld voor de 
 
 | Variabele | Nodig? | Betekenis |
 | --- | --- | --- |
-| `DATABASE_URL` | ja | Standaard `file:./dev.db` (SQLite, relatief aan de map `prisma`). |
+| `DATABASE_URL` | lokaal ja, op Netlify nee | Lokaal `file:./dev.db` (SQLite, relatief aan de map `prisma`). Op Netlify maakt de app zelf `/tmp/plankracht-demo.db` en vult die bij de eerste start. Een `postgresql://` URL blijft gewoon in gebruik. |
 | `AUTH_SECRET` | aan te raden | Sleutel voor het sessiecookie. Lokaal staat er een dev-waarde. |
 | `GOOGLE_MAPS_API_KEY` | nee | Routes API. Leeg betekent de ingebouwde schatting. |
 | `GOOGLE_MAPS_TRAFFIC_MODEL` | nee | `BEST_GUESS` (standaard) of `PESSIMISTIC`. |
 | `RESEND_API_KEY` | nee | Verstuurt de bevestiging met het `.ics`-bestand. Zonder sleutel blijft het bij een voorbeeld en een download. |
 | `RESEND_FROM` | nee | Afzender, bijvoorbeeld `PlanKracht <planning@example.com>`. |
 | `WHATSAPP_TOKEN` en `WHATSAPP_PHONE_NUMBER_ID` | nee | Gerede adapter voor de Meta WhatsApp Cloud API. De app verstuurt nu via kopiëren en `wa.me`. |
+
+## Netlify
+
+De site is een Next.js-app. In `netlify.toml` staat:
+
+- build command: `npm run build`
+- publish directory: `.next`
+- plugin: `@netlify/plugin-nextjs` (Netlify kiest de versie zelf)
+- Node 22
+
+Voor de demo hoef je geen omgevingsvariabelen te zetten. Het inlogscherm toont het demo-account. Bij een koude start maakt de functie een SQLite-bestand in `/tmp` en zet daar de planners, trainers en aanvragen in.
+
+Optioneel, als je ze later wilt gebruiken: `AUTH_SECRET`, `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_TRAFFIC_MODEL`, `RESEND_API_KEY`, `RESEND_FROM`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`.
+
+Koppel de repo en zet de productiebranch op `cursor/plankracht-mvp-ede7` zolang deze demo daarop staat. Daarna mag dat `main` worden.
 
 ## PostgreSQL of Supabase
 

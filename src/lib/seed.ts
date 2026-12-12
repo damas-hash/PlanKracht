@@ -1,22 +1,40 @@
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { DEMO_EMAIL } from "@/lib/constants";
-import { prisma } from "@/lib/db";
+import { prepareDatabase, prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
 import { zonedLocalToUtc } from "@/lib/time";
 
-let seeded = false;
+type Db = PrismaClient | Prisma.TransactionClient;
 
-export async function ensureSeeded(): Promise<void> {
-  if (seeded) return;
-  const existing = await prisma.planner.findUnique({ where: { email: DEMO_EMAIL } });
-  if (!existing) await seedDatabase();
-  seeded = true;
+let seeded = false;
+let seeding: Promise<void> | null = null;
+
+export function ensureSeeded(): Promise<void> {
+  if (seeded) return Promise.resolve();
+  if (!seeding) {
+    seeding = (async () => {
+      await prepareDatabase();
+      await seedDatabase();
+      seeded = true;
+    })().catch((error: unknown) => {
+      seeding = null;
+      throw error;
+    });
+  }
+  return seeding;
 }
 
 export async function seedDatabase(): Promise<void> {
-  const existing = await prisma.planner.findUnique({ where: { email: DEMO_EMAIL } });
-  if (existing) return;
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.planner.findUnique({ where: { email: DEMO_EMAIL } });
+    if (existing) return;
+    await seedInto(tx);
+  });
+}
 
-  await prisma.planner.create({
+async function seedInto(db: Db): Promise<void> {
+
+  await db.planner.create({
     data: {
       name: "Alex Martens",
       email: DEMO_EMAIL,
@@ -24,7 +42,7 @@ export async function seedDatabase(): Promise<void> {
     },
   });
 
-  const sanne = await createTrainer({
+  const sanne = await createTrainer(db, {
     name: "Sanne Veldhuis",
     email: "sanne.veldhuis@example.com",
     phone: "06 4100 1001",
@@ -32,7 +50,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 60,
     specialties: ["feedback", "communicatie", "leiderschap"],
   });
-  const thomas = await createTrainer({
+  const thomas = await createTrainer(db, {
     name: "Thomas Berg",
     email: "thomas.berg@example.com",
     phone: "06 4100 1002",
@@ -40,7 +58,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 50,
     specialties: ["didactiek", "train-de-trainer"],
   });
-  await createTrainer({
+  await createTrainer(db, {
     name: "Fatima El Amrani",
     email: "fatima.elamrani@example.com",
     phone: "06 4100 1003",
@@ -48,7 +66,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 75,
     specialties: ["diversiteit", "communicatie"],
   });
-  const lisa = await createTrainer({
+  const lisa = await createTrainer(db, {
     name: "Lisa Vermeer",
     email: "lisa.vermeer@example.com",
     phone: "06 4100 1004",
@@ -56,7 +74,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 70,
     specialties: ["feedback", "coaching"],
   });
-  await createTrainer({
+  await createTrainer(db, {
     name: "Joris Dekker",
     email: "joris.dekker@example.com",
     phone: "06 4100 1005",
@@ -64,7 +82,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 90,
     specialties: ["sales", "onderhandelen"],
   });
-  await createTrainer({
+  await createTrainer(db, {
     name: "Noor Bakker",
     email: "noor.bakker@example.com",
     phone: "06 4100 1006",
@@ -72,7 +90,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 120,
     specialties: ["persoonlijke effectiviteit", "timemanagement"],
   });
-  const mehdi = await createTrainer({
+  const mehdi = await createTrainer(db, {
     name: "Mehdi Yilmaz",
     email: "mehdi.yilmaz@example.com",
     phone: "06 4100 1007",
@@ -80,7 +98,7 @@ export async function seedDatabase(): Promise<void> {
     maxTravelMinutes: 75,
     specialties: ["teamwork", "samenwerken"],
   });
-  await createTrainer({
+  await createTrainer(db, {
     name: "Eva Kuipers",
     email: "eva.kuipers@example.com",
     phone: "06 4100 1008",
@@ -90,7 +108,7 @@ export async function seedDatabase(): Promise<void> {
     icsUrl: "/api/demo-ics/eva",
   });
 
-  await prisma.busyBlock.createMany({
+  await db.busyBlock.createMany({
     data: [
       block(sanne.id, "2027-01-21", "13:00", "14:00"),
       block(lisa.id, "2027-01-19", "08:00", "17:00"),
@@ -99,7 +117,7 @@ export async function seedDatabase(): Promise<void> {
     ],
   });
 
-  await createRequest({
+  await createRequest(db, {
     clientName: "Zorggroep Horizon",
     title: "Feedback in de praktijk",
     defaultCity: "Utrecht",
@@ -111,7 +129,7 @@ export async function seedDatabase(): Promise<void> {
     ],
   });
 
-  await createRequest({
+  await createRequest(db, {
     clientName: "Gemeente Lindenhoven",
     title: "Omgaan met weerstand",
     defaultCity: "Amersfoort",
@@ -119,7 +137,7 @@ export async function seedDatabase(): Promise<void> {
     dates: [{ date: "2027-02-03", startTime: "09:00", endTime: "12:30", city: "", venue: "" }],
   });
 
-  await createRequest({
+  await createRequest(db, {
     clientName: "Bureau Noordlicht",
     title: "Timemanagement voor teams",
     defaultCity: "Groningen",
@@ -128,16 +146,19 @@ export async function seedDatabase(): Promise<void> {
   });
 }
 
-async function createTrainer(input: {
-  name: string;
-  email: string;
-  phone: string;
-  city: string;
-  maxTravelMinutes: number;
-  specialties: string[];
-  icsUrl?: string;
-}) {
-  return prisma.trainer.create({
+async function createTrainer(
+  db: Db,
+  input: {
+    name: string;
+    email: string;
+    phone: string;
+    city: string;
+    maxTravelMinutes: number;
+    specialties: string[];
+    icsUrl?: string;
+  },
+) {
+  return db.trainer.create({
     data: {
       name: input.name,
       email: input.email,
@@ -159,14 +180,17 @@ function block(trainerId: string, date: string, start: string, end: string) {
   };
 }
 
-async function createRequest(input: {
-  clientName: string;
-  title: string;
-  defaultCity: string;
-  defaultVenue: string;
-  dates: Array<{ date: string; startTime: string; endTime: string; city: string; venue: string }>;
-}) {
-  return prisma.trainingRequest.create({
+async function createRequest(
+  db: Db,
+  input: {
+    clientName: string;
+    title: string;
+    defaultCity: string;
+    defaultVenue: string;
+    dates: Array<{ date: string; startTime: string; endTime: string; city: string; venue: string }>;
+  },
+) {
+  return db.trainingRequest.create({
     data: {
       clientName: input.clientName,
       title: input.title,

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ResponseForm } from "@/components/response-form";
 import { prisma } from "@/lib/db";
+import { ensureSeeded } from "@/lib/seed";
 import { responseStatusLabel } from "@/lib/labels";
 import { locationLine, shortOverlapNote } from "@/lib/messages";
 import { parseSnapshot } from "@/lib/snapshot";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RespondPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  await ensureSeeded();
   const outreach = await prisma.outreach.findUnique({ where: { token } });
   if (!outreach) notFound();
   const snapshot = parseSnapshot(outreach.snapshot);
